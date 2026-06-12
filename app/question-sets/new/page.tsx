@@ -1,0 +1,329 @@
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, Sparkles, Eye } from 'lucide-react';
+import Link from 'next/link';
+
+interface Target {
+  id: number;
+  name: string;
+}
+
+interface Competency {
+  id: number;
+  name: string;
+  definition: string;
+  group_name: string;
+  competency_group_id: number;
+}
+
+interface ItemConfig {
+  competency_group_id: number;
+  competency_id: number;
+  competency_name: string;
+  group_name: string;
+  segmentation: number;
+  level: number;
+  number_of_questions: number;
+}
+
+export default function NewQuestionSetPage() {
+  const router = useRouter();
+  const [targets, setTargets] = useState<Target[]>([]);
+  const [selectedTarget, setSelectedTarget] = useState<number | null>(null);
+  const [competencies, setCompetencies] = useState<Competency[]>([]);
+  const [items, setItems] = useState<ItemConfig[]>([]);
+  const [name, setName] = useState('');
+  const [apiToken, setApiToken] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [generating, setGenerating] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
+
+  const fetchTargets = useCallback(async () => {
+    const res = await fetch('/api/targets');
+    const data = await res.json();
+    setTargets(data);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    fetchTargets();
+  }, [fetchTargets]);
+
+  const loadTargetCompetencies = async (targetId: number) => {
+    setSelectedTarget(targetId);
+    const res = await fetch(`/api/targets/${targetId}`);
+    const data = await res.json();
+    setCompetencies(data.competencies);
+
+    // Auto-generate default items
+    const defaultItems: ItemConfig[] = data.competencies.map((c: Competency) => ({
+      competency_group_id: c.competency_group_id,
+      competency_id: c.id,
+      competency_name: c.name,
+      group_name: c.group_name,
+      segmentation: 1,
+      level: 2,
+      number_of_questions: 2,
+    }));
+    setItems(defaultItems);
+
+    // Auto-generate name
+    const target = targets.find(t => t.id === targetId);
+    if (target) {
+      const now = new Date();
+      setName(`Bộ câu hỏi ${target.name} T${now.getMonth() + 1}/${now.getFullYear()}`);
+    }
+  };
+
+  const updateItem = (index: number, field: keyof ItemConfig, value: number) => {
+    const updated = [...items];
+    updated[index] = { ...updated[index], [field]: value };
+    setItems(updated);
+  };
+
+  const createAndGenerate = async () => {
+    if (!selectedTarget || !name || !apiToken) return;
+    setGenerating(true);
+
+    try {
+      // Step 1: Create question set
+      const createRes = await fetch('/api/question-sets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          target_id: selectedTarget,
+          name,
+          api_token: apiToken,
+          items: items.map(i => ({
+            competency_group_id: i.competency_group_id,
+            competency_id: i.competency_id,
+            segmentation: i.segmentation,
+            level: i.level,
+            number_of_questions: i.number_of_questions,
+          })),
+        }),
+      });
+      const questionSet = await createRes.json();
+
+      // Step 2: Generate questions
+      const genRes = await fetch(`/api/question-sets/${questionSet.id}/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ api_token: apiToken }),
+      });
+      await genRes.json();
+
+      router.push(`/question-sets/${questionSet.id}`);
+    } catch (error) {
+      console.error('Error:', error);
+      alert('Có lỗi xảy ra. Vui lòng thử lại.');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const createDraft = async () => {
+    if (!selectedTarget || !name) return;
+
+    const createRes = await fetch('/api/question-sets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        target_id: selectedTarget,
+        name,
+        api_token: apiToken || null,
+        items: items.map(i => ({
+          competency_group_id: i.competency_group_id,
+          competency_id: i.competency_id,
+          segmentation: i.segmentation,
+          level: i.level,
+          number_of_questions: i.number_of_questions,
+        })),
+      }),
+    });
+    const questionSet = await createRes.json();
+    router.push(`/question-sets/${questionSet.id}`);
+  };
+
+  // Group items by group_name for display
+  const groupedItems: Record<string, ItemConfig[]> = {};
+  items.forEach((item, idx) => {
+    if (!groupedItems[item.group_name]) groupedItems[item.group_name] = [];
+    groupedItems[item.group_name].push({ ...item, competency_id: item.competency_id });
+  });
+
+  return (
+    <div className="animate-fadeIn">
+      <div className="flex items-center gap-3 mb-8">
+        <Link href="/question-sets" className="text-gray-500 hover:text-gray-300 transition-colors">
+          <ArrowLeft className="w-5 h-5" />
+        </Link>
+        <div>
+          <h1 className="text-2xl font-bold text-white">Tạo bộ câu hỏi mới</h1>
+          <p className="text-sm text-gray-400 mt-0.5">Chọn đối tượng → Config từng năng lực → Generate</p>
+        </div>
+      </div>
+
+      {/* Step 1: Select Target */}
+      <div className="glass-card p-5 mb-4">
+        <h2 className="text-sm font-semibold text-white mb-3">1. Chọn đối tượng</h2>
+        <div className="flex flex-wrap gap-2">
+          {loading ? (
+            <div className="skeleton h-10 w-48" />
+          ) : (
+            targets.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => loadTargetCompetencies(t.id)}
+                className={`px-4 py-2 rounded-xl text-sm transition-all ${
+                  selectedTarget === t.id
+                    ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
+                    : 'bg-white/[0.04] text-gray-400 border border-transparent hover:bg-white/[0.06]'
+                }`}
+              >
+                {t.name}
+              </button>
+            ))
+          )}
+        </div>
+      </div>
+
+      {selectedTarget && (
+        <>
+          {/* Step 2: Name & Token */}
+          <div className="glass-card p-5 mb-4 animate-fadeIn">
+            <h2 className="text-sm font-semibold text-white mb-3">2. Thông tin bộ câu hỏi</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs text-gray-400 mb-1.5">Tên bộ câu hỏi *</label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-400 mb-1.5">API Token (Bearer)</label>
+                <input
+                  type="password"
+                  value={apiToken}
+                  onChange={(e) => setApiToken(e.target.value)}
+                  className="input-field"
+                  placeholder="Nhập token để generate câu hỏi..."
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Step 3: Config Table */}
+          <div className="glass-card overflow-hidden mb-4 animate-fadeIn">
+            <div className="px-5 py-4 border-b border-white/[0.06] flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-semibold text-white">3. Config năng lực</h2>
+                <p className="text-xs text-gray-500 mt-0.5">{items.length} năng lực · Chỉnh level và số câu cho từng mục</p>
+              </div>
+              <button
+                onClick={() => setShowPreview(!showPreview)}
+                className="btn-secondary text-xs flex items-center gap-1.5"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                Preview payload
+              </button>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Nhóm</th>
+                    <th>Năng lực</th>
+                    <th className="text-center w-20">Seg</th>
+                    <th className="text-center w-20">Level</th>
+                    <th className="text-center w-20">Số câu</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((item, idx) => (
+                    <tr key={idx}>
+                      <td className="text-xs text-gray-400">{item.group_name}</td>
+                      <td className="text-sm text-white">{item.competency_name}</td>
+                      <td className="text-center">
+                        <select
+                          value={item.segmentation}
+                          onChange={(e) => updateItem(idx, 'segmentation', Number(e.target.value))}
+                          className="input-field text-center text-xs py-1.5 px-2 w-16"
+                        >
+                          {[1, 2, 3].map(v => <option key={v} value={v}>{v}</option>)}
+                        </select>
+                      </td>
+                      <td className="text-center">
+                        <select
+                          value={item.level}
+                          onChange={(e) => updateItem(idx, 'level', Number(e.target.value))}
+                          className="input-field text-center text-xs py-1.5 px-2 w-16"
+                        >
+                          {[1, 2, 3].map(v => <option key={v} value={v}>{v}</option>)}
+                        </select>
+                      </td>
+                      <td className="text-center">
+                        <select
+                          value={item.number_of_questions}
+                          onChange={(e) => updateItem(idx, 'number_of_questions', Number(e.target.value))}
+                          className="input-field text-center text-xs py-1.5 px-2 w-16"
+                        >
+                          {[1, 2, 3, 4, 5].map(v => <option key={v} value={v}>{v}</option>)}
+                        </select>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Preview Payload */}
+          {showPreview && (
+            <div className="glass-card p-5 mb-4 animate-fadeIn">
+              <h3 className="text-sm font-semibold text-white mb-2">Preview JSON Payload</h3>
+              <pre className="text-xs text-gray-400 bg-gray-900/50 p-4 rounded-xl overflow-x-auto max-h-64 overflow-y-auto">
+                {JSON.stringify(
+                  items.map(i => ({
+                    competency_group_id: i.competency_group_id,
+                    competency_id: i.competency_id,
+                    segmentation: i.segmentation,
+                    level: i.level,
+                    number_of_questions: i.number_of_questions,
+                  })),
+                  null,
+                  2
+                )}
+              </pre>
+            </div>
+          )}
+
+          {/* Actions */}
+          <div className="flex gap-3">
+            <button
+              onClick={createAndGenerate}
+              disabled={generating || !name || !apiToken}
+              className="btn-primary flex items-center gap-2 text-sm"
+            >
+              <Sparkles className="w-4 h-4" />
+              {generating ? 'Đang tạo câu hỏi...' : 'Tạo & Generate câu hỏi'}
+            </button>
+            <button
+              onClick={createDraft}
+              disabled={!name}
+              className="btn-secondary text-sm"
+            >
+              Lưu nháp (không generate)
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
