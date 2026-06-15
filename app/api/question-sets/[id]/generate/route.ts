@@ -1,5 +1,5 @@
 import getDb from '@/lib/db';
-import { generateQuestions } from '@/lib/api-client';
+import { generateQuestions, getAccessToken } from '@/lib/api-client';
 import { type NextRequest } from 'next/server';
 
 interface QuestionSetRow {
@@ -34,7 +34,6 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const body = await request.json();
   const db = getDb();
 
   const questionSet = db.prepare('SELECT * FROM question_sets WHERE id = ?').get(id) as QuestionSetRow | undefined;
@@ -42,14 +41,12 @@ export async function POST(
     return Response.json({ error: 'Question set not found' }, { status: 404 });
   }
 
-  const apiToken = body.api_token || questionSet.api_token;
-  if (!apiToken) {
-    return Response.json({ error: 'API token is required' }, { status: 400 });
-  }
-
-  // Save token if provided
-  if (body.api_token) {
-    db.prepare('UPDATE question_sets SET api_token = ? WHERE id = ?').run(body.api_token, id);
+  let apiToken: string;
+  try {
+    apiToken = await getAccessToken();
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return Response.json({ error: `Failed to get API token: ${errorMessage}` }, { status: 500 });
   }
 
   const items = db.prepare('SELECT * FROM question_set_items WHERE question_set_id = ?').all(id) as ItemRow[];
@@ -66,7 +63,7 @@ export async function POST(
       const competency = db.prepare('SELECT * FROM competencies WHERE id = ?').get(item.competency_id) as CompetencyRow;
 
       // Get behaviour indicators (use signal_override if available)
-      let signals: { level_1: string[]; level_2: string[]; level_3: string[] };
+      let signals: string[];
 
       if (item.signal_override) {
         signals = JSON.parse(item.signal_override);
@@ -75,21 +72,25 @@ export async function POST(
           'SELECT * FROM behaviour_indicators WHERE competency_id = ? ORDER BY level, sort_order'
         ).all(item.competency_id) as IndicatorRow[];
 
-        signals = {
-          level_1: indicators.filter(i => i.level === 1).map(i => i.content),
-          level_2: indicators.filter(i => i.level === 2).map(i => i.content),
-          level_3: indicators.filter(i => i.level === 3).map(i => i.content),
-        };
+        signals = indicators.map(i => i.content);
       }
 
       const response = await generateQuestions({
-        competency_name: competency.name,
-        competency_definition: competency.definition || '',
-        segmentation: item.segmentation,
-        level: item.level,
-        number_of_questions: item.number_of_questions,
-        behaviour_indicators: signals,
+        inputs: [{
+          competency_group_id: item.competency_group_id,
+          competency_name_id: item.competency_id,
+          segmentation: item.segmentation,
+          definition: competency.definition || '',
+          level: item.level,
+          behaviour_indicators: signals,
+          number_of_questions: item.number_of_questions,
+        }]
       }, apiToken);
+
+      const responseData = response.set_attributes?.data?.[0];
+      if (!responseData) {
+        throw new Error('Invalid response format from API');
+      }
 
       // Save generated questions
       db.prepare(`
@@ -97,12 +98,12 @@ export async function POST(
         SET generated_questions = ?, api_note = ?, generated_at = datetime('now')
         WHERE id = ?
       `).run(
-        JSON.stringify(response.questions),
-        response.note || null,
+        JSON.stringify(responseData.questions || []),
+        responseData.note || null,
         item.id
       );
 
-      results.push({ itemId: item.id, success: true, questions: response.questions });
+      results.push({ itemId: item.id, success: true, questions: responseData.questions });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       results.push({ itemId: item.id, success: false, error: errorMessage });

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Sparkles, Eye } from 'lucide-react';
+import { ArrowLeft, Sparkles, Eye, Copy, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 
 interface Target {
@@ -22,10 +22,12 @@ interface ItemConfig {
   competency_group_id: number;
   competency_id: number;
   competency_name: string;
+  definition: string;
   group_name: string;
   segmentation: number;
   level: number;
   number_of_questions: number;
+  behaviour_indicators?: any;
 }
 
 export default function NewQuestionSetPage() {
@@ -35,7 +37,6 @@ export default function NewQuestionSetPage() {
   const [competencies, setCompetencies] = useState<Competency[]>([]);
   const [items, setItems] = useState<ItemConfig[]>([]);
   const [name, setName] = useState('');
-  const [apiToken, setApiToken] = useState('');
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
@@ -58,14 +59,16 @@ export default function NewQuestionSetPage() {
     setCompetencies(data.competencies);
 
     // Auto-generate default items
-    const defaultItems: ItemConfig[] = data.competencies.map((c: Competency) => ({
+    const defaultItems: ItemConfig[] = data.competencies.map((c: any) => ({
       competency_group_id: c.competency_group_id,
       competency_id: c.id,
       competency_name: c.name,
+      definition: c.definition,
       group_name: c.group_name,
       segmentation: 1,
       level: 2,
       number_of_questions: 2,
+      behaviour_indicators: c.behaviour_indicators,
     }));
     setItems(defaultItems);
 
@@ -83,8 +86,20 @@ export default function NewQuestionSetPage() {
     setItems(updated);
   };
 
+  const duplicateItem = (index: number) => {
+    const itemToDuplicate = items[index];
+    const newItems = [...items];
+    // Copy the item and insert right after it
+    newItems.splice(index + 1, 0, { ...itemToDuplicate });
+    setItems(newItems);
+  };
+
+  const removeItem = (index: number) => {
+    setItems(items.filter((_, i) => i !== index));
+  };
+
   const createAndGenerate = async () => {
-    if (!selectedTarget || !name || !apiToken) return;
+    if (!selectedTarget || !name) return;
     setGenerating(true);
 
     try {
@@ -95,7 +110,6 @@ export default function NewQuestionSetPage() {
         body: JSON.stringify({
           target_id: selectedTarget,
           name,
-          api_token: apiToken,
           items: items.map(i => ({
             competency_group_id: i.competency_group_id,
             competency_id: i.competency_id,
@@ -111,7 +125,7 @@ export default function NewQuestionSetPage() {
       const genRes = await fetch(`/api/question-sets/${questionSet.id}/generate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ api_token: apiToken }),
+        body: JSON.stringify({}),
       });
       await genRes.json();
 
@@ -133,7 +147,6 @@ export default function NewQuestionSetPage() {
       body: JSON.stringify({
         target_id: selectedTarget,
         name,
-        api_token: apiToken || null,
         items: items.map(i => ({
           competency_group_id: i.competency_group_id,
           competency_id: i.competency_id,
@@ -195,26 +208,14 @@ export default function NewQuestionSetPage() {
           {/* Step 2: Name & Token */}
           <div className="glass-card p-5 mb-4 animate-fadeIn">
             <h2 className="text-sm font-semibold text-white mb-3">2. Thông tin bộ câu hỏi</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs text-gray-400 mb-1.5">Tên bộ câu hỏi *</label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-gray-400 mb-1.5">API Token (Bearer)</label>
-                <input
-                  type="password"
-                  value={apiToken}
-                  onChange={(e) => setApiToken(e.target.value)}
-                  className="input-field"
-                  placeholder="Nhập token để generate câu hỏi..."
-                />
-              </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1.5">Tên bộ câu hỏi *</label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="input-field max-w-md"
+              />
             </div>
           </div>
 
@@ -240,24 +241,21 @@ export default function NewQuestionSetPage() {
                   <tr>
                     <th>Nhóm</th>
                     <th>Năng lực</th>
-                    <th className="text-center w-20">Seg</th>
                     <th className="text-center w-20">Level</th>
                     <th className="text-center w-20">Số câu</th>
+                    <th className="text-center w-20">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
                   {items.map((item, idx) => (
                     <tr key={idx}>
-                      <td className="text-xs text-gray-400">{item.group_name}</td>
-                      <td className="text-sm text-white">{item.competency_name}</td>
-                      <td className="text-center">
-                        <select
-                          value={item.segmentation}
-                          onChange={(e) => updateItem(idx, 'segmentation', Number(e.target.value))}
-                          className="input-field text-center text-xs py-1.5 px-2 w-16"
-                        >
-                          {[1, 2, 3].map(v => <option key={v} value={v}>{v}</option>)}
-                        </select>
+                      <td className="text-xs text-gray-400">
+                        <span className="text-[10px] bg-indigo-500/10 text-indigo-400 px-1.5 py-0.5 rounded mr-2 font-mono">#{item.competency_group_id}</span>
+                        {item.group_name}
+                      </td>
+                      <td className="text-sm text-white">
+                        <span className="text-[10px] bg-cyan-500/10 text-cyan-400 px-1.5 py-0.5 rounded mr-2 font-mono">#{item.competency_id}</span>
+                        {item.competency_name}
                       </td>
                       <td className="text-center">
                         <select
@@ -277,6 +275,25 @@ export default function NewQuestionSetPage() {
                           {[1, 2, 3, 4, 5].map(v => <option key={v} value={v}>{v}</option>)}
                         </select>
                       </td>
+                      <td className="text-center">
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            onClick={() => duplicateItem(idx)}
+                            title="Thêm cấu hình (Level khác)"
+                            className="p-1.5 text-gray-500 hover:text-indigo-400 transition-colors"
+                          >
+                            <Copy className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => removeItem(idx)}
+                            title="Xóa"
+                            disabled={items.length === 1}
+                            className="p-1.5 text-gray-500 hover:text-red-400 transition-colors disabled:opacity-30 disabled:hover:text-gray-500"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -290,13 +307,17 @@ export default function NewQuestionSetPage() {
               <h3 className="text-sm font-semibold text-white mb-2">Preview JSON Payload</h3>
               <pre className="text-xs text-gray-400 bg-gray-900/50 p-4 rounded-xl overflow-x-auto max-h-64 overflow-y-auto">
                 {JSON.stringify(
-                  items.map(i => ({
-                    competency_group_id: i.competency_group_id,
-                    competency_id: i.competency_id,
-                    segmentation: i.segmentation,
-                    level: i.level,
-                    number_of_questions: i.number_of_questions,
-                  })),
+                  {
+                    inputs: items.map(i => ({
+                      competency_group_id: i.competency_group_id,
+                      competency_name_id: i.competency_id,
+                      segmentation: i.segmentation,
+                      definition: i.definition,
+                      level: i.level,
+                      behaviour_indicators: i.behaviour_indicators,
+                      number_of_questions: i.number_of_questions,
+                    }))
+                  },
                   null,
                   2
                 )}
@@ -308,7 +329,7 @@ export default function NewQuestionSetPage() {
           <div className="flex gap-3">
             <button
               onClick={createAndGenerate}
-              disabled={generating || !name || !apiToken}
+              disabled={generating || !name}
               className="btn-primary flex items-center gap-2 text-sm"
             >
               <Sparkles className="w-4 h-4" />

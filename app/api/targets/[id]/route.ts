@@ -21,7 +21,16 @@ export async function GET(
     JOIN competency_groups cg ON cg.id = c.competency_group_id
     WHERE tcm.target_id = ?
     ORDER BY cg.sort_order, c.sort_order
-  `).all(id);
+  `).all(id) as any[];
+
+  // Get behaviour indicators for each competency
+  for (const c of competencies) {
+    const indicators = db.prepare(
+      'SELECT * FROM behaviour_indicators WHERE competency_id = ? ORDER BY level, sort_order'
+    ).all(c.id) as any[];
+
+    c.behaviour_indicators = indicators.map(i => i.content);
+  }
 
   return Response.json({ ...target, competencies });
 }

@@ -1,5 +1,5 @@
 import getDb from '@/lib/db';
-import { gradeAnswer } from '@/lib/api-client';
+import { gradeAnswer, getAccessToken } from '@/lib/api-client';
 import { type NextRequest } from 'next/server';
 
 interface AnswerRow {
@@ -29,10 +29,18 @@ interface IndicatorRow {
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
-  const { question_set_id, candidate_ids, api_token } = body;
+  const { question_set_id, candidate_ids } = body;
 
-  if (!question_set_id || !api_token) {
-    return Response.json({ error: 'question_set_id and api_token are required' }, { status: 400 });
+  if (!question_set_id) {
+    return Response.json({ error: 'question_set_id is required' }, { status: 400 });
+  }
+
+  let apiToken: string;
+  try {
+    apiToken = await getAccessToken();
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return Response.json({ error: `Failed to get API token: ${errorMessage}` }, { status: 500 });
   }
 
   const db = getDb();
@@ -76,18 +84,14 @@ export async function POST(request: NextRequest) {
           const competency = db.prepare('SELECT * FROM competencies WHERE id = ?').get(item.competency_id) as CompetencyRow;
 
           // Get signals
-          let signals: { level_1: string[]; level_2: string[]; level_3: string[] };
+          let signals: string[];
           if (item.signal_override) {
             signals = JSON.parse(item.signal_override);
           } else {
             const indicators = db.prepare(
               'SELECT * FROM behaviour_indicators WHERE competency_id = ? ORDER BY level, sort_order'
             ).all(item.competency_id) as IndicatorRow[];
-            signals = {
-              level_1: indicators.filter(i => i.level === 1).map(i => i.content),
-              level_2: indicators.filter(i => i.level === 2).map(i => i.content),
-              level_3: indicators.filter(i => i.level === 3).map(i => i.content),
-            };
+            signals = indicators.map(i => i.content);
           }
 
           const result = await gradeAnswer({
@@ -97,7 +101,7 @@ export async function POST(request: NextRequest) {
             question: answer.question_text,
             answer: answer.answer_text,
             signals,
-          }, api_token);
+          }, apiToken);
 
           // Save grading result
           db.prepare(`
@@ -114,7 +118,7 @@ export async function POST(request: NextRequest) {
             JSON.stringify(result.signals_summary),
             result.standard_breakdown,
             result.feedback,
-            api_token
+            apiToken
           );
 
           graded++;

@@ -52,8 +52,8 @@ export default function CompetencyDetailPage({
     fetchData();
   }, [fetchData]);
 
-  const addIndicator = (level: number) => {
-    setIndicators([...indicators, { level, content: '', sort_order: indicators.filter(i => i.level === level).length }]);
+  const addIndicator = () => {
+    setIndicators([...indicators, { level: 1, content: '', sort_order: indicators.length }]);
   };
 
   const removeIndicator = (index: number) => {
@@ -93,17 +93,7 @@ export default function CompetencyDetailPage({
 
   if (!competency) return <div className="text-gray-400">Không tìm thấy năng lực</div>;
 
-  const levels = [1, 2, 3];
-  const levelLabels: Record<number, string> = {
-    1: 'Level 1 — Cơ bản',
-    2: 'Level 2 — Trung bình',
-    3: 'Level 3 — Nâng cao',
-  };
-  const levelColors: Record<number, string> = {
-    1: 'from-emerald-500/20 to-emerald-600/10 border-emerald-500/20 text-emerald-400',
-    2: 'from-amber-500/20 to-amber-600/10 border-amber-500/20 text-amber-400',
-    3: 'from-rose-500/20 to-rose-600/10 border-rose-500/20 text-rose-400',
-  };
+  if (!competency) return <div className="text-gray-400">Không tìm thấy năng lực</div>;
 
   return (
     <div className="animate-fadeIn">
@@ -150,55 +140,42 @@ export default function CompetencyDetailPage({
         </div>
       </div>
 
-      {/* Indicators by Level */}
+      {/* Indicators List */}
       <div className="ml-8 space-y-4">
-        <h2 className="text-sm font-semibold text-white">Biểu hiện hành vi theo Level</h2>
-        
-        {levels.map(level => {
-          const levelIndicators = indicators
-            .map((ind, idx) => ({ ...ind, originalIndex: idx }))
-            .filter(i => i.level === level);
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-white">Biểu hiện hành vi</h2>
+          <span className="text-xs text-gray-500">{indicators.length} biểu hiện</span>
+        </div>
 
-          return (
-            <div
-              key={level}
-              className={`glass-card overflow-hidden border bg-gradient-to-r ${levelColors[level]}`}
-            >
-              <div className="px-5 py-3 border-b border-white/[0.06] flex items-center justify-between">
-                <h3 className="text-sm font-semibold">{levelLabels[level]}</h3>
-                <span className="text-xs opacity-60">{levelIndicators.length} biểu hiện</span>
-              </div>
-
-              <div className="p-4 space-y-2">
-                {levelIndicators.map((ind) => (
-                  <div key={ind.originalIndex} className="flex items-start gap-2">
-                    <textarea
-                      value={ind.content}
-                      onChange={(e) => updateIndicator(ind.originalIndex, e.target.value)}
-                      className="input-field flex-1 min-h-[42px] resize-y text-sm"
-                      placeholder="Nhập biểu hiện hành vi..."
-                      rows={1}
-                    />
-                    <button
-                      onClick={() => removeIndicator(ind.originalIndex)}
-                      className="p-2 text-gray-500 hover:text-red-400 transition-colors flex-shrink-0 mt-1"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                ))}
-
+        <div className="glass-card overflow-hidden border border-white/[0.06]">
+          <div className="p-4 space-y-3">
+            {indicators.map((ind, idx) => (
+              <div key={idx} className="flex items-start gap-2">
+                <textarea
+                  value={ind.content}
+                  onChange={(e) => updateIndicator(idx, e.target.value)}
+                  className="input-field flex-1 min-h-[42px] resize-y text-sm"
+                  placeholder="Nhập biểu hiện hành vi..."
+                  rows={1}
+                />
                 <button
-                  onClick={() => addIndicator(level)}
-                  className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition-colors px-2 py-1"
+                  onClick={() => removeIndicator(idx)}
+                  className="p-2 text-gray-500 hover:text-red-400 transition-colors flex-shrink-0 mt-1"
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  Thêm biểu hiện
+                  <Trash2 className="w-4 h-4" />
                 </button>
               </div>
-            </div>
-          );
-        })}
+            ))}
+
+            <button
+              onClick={addIndicator}
+              className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition-colors px-2 py-1 mt-2"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Thêm biểu hiện
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

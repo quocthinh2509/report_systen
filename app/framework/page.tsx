@@ -74,7 +74,7 @@ export default function FrameworkPage() {
   };
 
   const addCompetency = async (groupId: number) => {
-    if (!newCompName.trim()) return;
+    if (!newCompName.trim() || !newCompDef.trim()) return;
     await fetch('/api/framework', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -223,7 +223,7 @@ export default function FrameworkPage() {
                           value={newCompDef}
                           onChange={(e) => setNewCompDef(e.target.value)}
                           className="input-field"
-                          placeholder="Định nghĩa (không bắt buộc)..."
+                          placeholder="Định nghĩa năng lực (*)..."
                         />
                         <div className="flex gap-2">
                           <button onClick={() => addCompetency(group.id)} className="btn-primary text-xs">Thêm</button>

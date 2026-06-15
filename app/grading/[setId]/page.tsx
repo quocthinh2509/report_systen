@@ -45,7 +45,6 @@ export default function GradingSetPage({
   const [loading, setLoading] = useState(true);
   const [grading, setGrading] = useState(false);
   const [progress, setProgress] = useState({ graded: 0, total: 0, errors: 0 });
-  const [apiToken, setApiToken] = useState('');
   const abortRef = useRef<AbortController | null>(null);
 
   const fetchResults = useCallback(async () => {
@@ -61,7 +60,6 @@ export default function GradingSetPage({
   }, [fetchResults]);
 
   const startGrading = async () => {
-    if (!apiToken) return;
     setGrading(true);
     setProgress({ graded: 0, total: 0, errors: 0 });
 
@@ -73,7 +71,6 @@ export default function GradingSetPage({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           question_set_id: Number(setId),
-          api_token: apiToken,
         }),
         signal: abortRef.current.signal,
       });
@@ -177,16 +174,9 @@ export default function GradingSetPage({
       {/* Grading Controls */}
       <div className="glass-card p-5 mb-6 ml-8">
         <div className="flex items-center gap-3 flex-wrap">
-          <input
-            type="password"
-            value={apiToken}
-            onChange={(e) => setApiToken(e.target.value)}
-            className="input-field max-w-xs"
-            placeholder="API Token..."
-          />
           <button
             onClick={startGrading}
-            disabled={grading || !apiToken}
+            disabled={grading}
             className="btn-primary text-sm flex items-center gap-2"
           >
             <Play className="w-4 h-4" />

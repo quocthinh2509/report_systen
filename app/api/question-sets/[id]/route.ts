@@ -5,9 +5,13 @@ interface QuestionSetItem {
   id: number;
   competency_group_id: number;
   competency_id: number;
+  level: number;
   competency_name?: string;
+  competency_definition?: string;
   group_name?: string;
   generated_questions?: string;
+  api_note?: string | null;
+  generated_at?: string | null;
 }
 
 export async function GET(
@@ -38,11 +42,21 @@ export async function GET(
     ORDER BY cg.sort_order, c.sort_order
   `).all(id) as QuestionSetItem[];
 
-  // Parse JSON fields
-  const parsedItems = items.map(item => ({
-    ...item,
-    generated_questions: item.generated_questions ? JSON.parse(item.generated_questions) : [],
-  }));
+  // Parse JSON fields and retrieve behaviour indicators
+  const parsedItems = items.map(item => {
+    const indicators = db.prepare(`
+      SELECT content 
+      FROM behaviour_indicators 
+      WHERE competency_id = ? 
+      ORDER BY level, sort_order
+    `).all(item.competency_id) as { content: string }[];
+
+    return {
+      ...item,
+      behaviour_indicators: indicators.map(i => i.content),
+      generated_questions: item.generated_questions ? JSON.parse(item.generated_questions) : [],
+    };
+  });
 
   return Response.json({ ...questionSet, items: parsedItems });
 }
