@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { BookOpen, ChevronDown, ChevronRight, Plus, Edit3, Layers } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronRight, Plus, Edit3, Layers, Upload } from 'lucide-react';
 
 interface Indicator {
   id: number;
@@ -36,6 +36,36 @@ export default function FrameworkPage() {
   const [showAddComp, setShowAddComp] = useState<number | null>(null);
   const [newCompName, setNewCompName] = useState('');
   const [newCompDef, setNewCompDef] = useState('');
+  const [importing, setImporting] = useState(false);
+
+  const handleExcelImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setImporting(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const res = await fetch('/api/framework/import-xlsx', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Có lỗi xảy ra khi import');
+      }
+
+      alert(data.message || 'Import thành công!');
+      fetchGroups();
+    } catch (error: any) {
+      alert(error.message || 'Có lỗi xảy ra');
+    } finally {
+      setImporting(false);
+      e.target.value = '';
+    }
+  };
 
   const fetchGroups = useCallback(async () => {
     const res = await fetch('/api/framework');
@@ -103,13 +133,26 @@ export default function FrameworkPage() {
             {groups.length} nhóm · {totalCompetencies} năng lực
           </p>
         </div>
-        <button
-          onClick={() => setShowAddGroup(!showAddGroup)}
-          className="btn-primary flex items-center gap-2 text-sm"
-        >
-          <Plus className="w-4 h-4" />
-          Thêm nhóm
-        </button>
+        <div className="flex items-center gap-3">
+          <label className={`btn-secondary flex items-center gap-2 text-sm cursor-pointer whitespace-nowrap ${importing ? 'opacity-50 pointer-events-none' : ''}`}>
+            <Upload className="w-4 h-4" />
+            {importing ? 'Đang import...' : 'Import Excel'}
+            <input
+              type="file"
+              accept=".xlsx"
+              onChange={handleExcelImport}
+              className="hidden"
+              disabled={importing}
+            />
+          </label>
+          <button
+            onClick={() => setShowAddGroup(!showAddGroup)}
+            className="btn-primary flex items-center gap-2 text-sm"
+          >
+            <Plus className="w-4 h-4" />
+            Thêm nhóm
+          </button>
+        </div>
       </div>
 
       {/* Add Group Form */}

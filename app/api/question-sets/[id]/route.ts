@@ -47,9 +47,9 @@ export async function GET(
     const indicators = db.prepare(`
       SELECT content 
       FROM behaviour_indicators 
-      WHERE competency_id = ? 
-      ORDER BY level, sort_order
-    `).all(item.competency_id) as { content: string }[];
+      WHERE competency_id = ? AND level = ?
+      ORDER BY sort_order
+    `).all(item.competency_id, item.level) as { content: string }[];
 
     return {
       ...item,

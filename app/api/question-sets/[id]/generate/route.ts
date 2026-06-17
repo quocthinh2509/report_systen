@@ -69,8 +69,8 @@ export async function POST(
         signals = JSON.parse(item.signal_override);
       } else {
         const indicators = db.prepare(
-          'SELECT * FROM behaviour_indicators WHERE competency_id = ? ORDER BY level, sort_order'
-        ).all(item.competency_id) as IndicatorRow[];
+          'SELECT * FROM behaviour_indicators WHERE competency_id = ? AND level = ? ORDER BY sort_order'
+        ).all(item.competency_id, item.level) as IndicatorRow[];
 
         signals = indicators.map(i => i.content);
       }

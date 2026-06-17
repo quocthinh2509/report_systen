@@ -29,7 +29,11 @@ export async function GET(
       'SELECT * FROM behaviour_indicators WHERE competency_id = ? ORDER BY level, sort_order'
     ).all(c.id) as any[];
 
-    c.behaviour_indicators = indicators.map(i => i.content);
+    c.behaviour_indicators = {
+      level_1: indicators.filter(i => i.level === 1).map(i => i.content),
+      level_2: indicators.filter(i => i.level === 2).map(i => i.content),
+      level_3: indicators.filter(i => i.level === 3).map(i => i.content),
+    };
   }
 
   return Response.json({ ...target, competencies });

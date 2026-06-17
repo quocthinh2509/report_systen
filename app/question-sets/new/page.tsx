@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Sparkles, Eye, Copy, Trash2 } from 'lucide-react';
+import { ArrowLeft, Sparkles, Eye, Copy, Trash2, Upload } from 'lucide-react';
 import Link from 'next/link';
 
 interface Target {
@@ -40,6 +40,48 @@ export default function NewQuestionSetPage() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [importing, setImporting] = useState(false);
+
+  const handleExcelImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setImporting(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const res = await fetch('/api/question-sets/import-xlsx', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Có lỗi xảy ra khi import');
+      }
+
+      setTargets(prev => {
+        const exists = prev.some(t => t.id === data.target_id);
+        if (exists) return prev;
+        return [...prev, { id: data.target_id, name: data.target_name }];
+      });
+
+      setSelectedTarget(data.target_id);
+
+      const now = new Date();
+      setName(`Bộ câu hỏi ${data.target_name} T${now.getMonth() + 1}/${now.getFullYear()}`);
+
+      setItems(data.items);
+
+      alert('Đã import framework và thiết lập cấu hình bộ câu hỏi từ Excel thành công!');
+    } catch (error: any) {
+      alert(error.message || 'Có lỗi xảy ra');
+    } finally {
+      setImporting(false);
+      e.target.value = '';
+    }
+  };
 
   const fetchTargets = useCallback(async () => {
     const res = await fetch('/api/targets');
@@ -181,7 +223,20 @@ export default function NewQuestionSetPage() {
 
       {/* Step 1: Select Target */}
       <div className="glass-card p-5 mb-4">
-        <h2 className="text-sm font-semibold text-white mb-3">1. Chọn đối tượng</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <h2 className="text-sm font-semibold text-white">1. Chọn đối tượng</h2>
+          <label className={`btn-secondary flex items-center gap-2 text-xs cursor-pointer py-1.5 px-3 border border-indigo-500/20 hover:border-indigo-500/40 bg-indigo-500/5 text-indigo-300 ${importing ? 'opacity-50 pointer-events-none' : ''}`}>
+            <Upload className="w-3.5 h-3.5" />
+            {importing ? 'Đang import...' : 'Nhập nhanh từ Excel (.xlsx)'}
+            <input
+              type="file"
+              accept=".xlsx"
+              onChange={handleExcelImport}
+              className="hidden"
+              disabled={importing}
+            />
+          </label>
+        </div>
         <div className="flex flex-wrap gap-2">
           {loading ? (
             <div className="skeleton h-10 w-48" />
@@ -308,15 +363,19 @@ export default function NewQuestionSetPage() {
               <pre className="text-xs text-gray-400 bg-gray-900/50 p-4 rounded-xl overflow-x-auto max-h-64 overflow-y-auto">
                 {JSON.stringify(
                   {
-                    inputs: items.map(i => ({
-                      competency_group_id: i.competency_group_id,
-                      competency_name_id: i.competency_id,
-                      segmentation: i.segmentation,
-                      definition: i.definition,
-                      level: i.level,
-                      behaviour_indicators: i.behaviour_indicators,
-                      number_of_questions: i.number_of_questions,
-                    }))
+                    inputs: items.map(i => {
+                      const indicators = i.behaviour_indicators;
+                      const levelKey = `level_${i.level}` as keyof typeof indicators;
+                      return {
+                        competency_group_id: i.competency_group_id,
+                        competency_name_id: i.competency_id,
+                        segmentation: i.segmentation,
+                        definition: i.definition,
+                        level: i.level,
+                        behaviour_indicators: indicators ? (indicators[levelKey] || []) : [],
+                        number_of_questions: i.number_of_questions,
+                      };
+                    })
                   },
                   null,
                   2
