@@ -26,21 +26,21 @@ export function Sidebar() {
 
   return (
     <aside
-      className={`relative flex flex-col border-r border-white/[0.06] bg-gray-950/80 backdrop-blur-xl transition-all duration-300 ease-in-out ${
+      className={`relative flex flex-col border-r border-slate-200 bg-white transition-all duration-300 ease-in-out ${
         collapsed ? 'w-[72px]' : 'w-[260px]'
       }`}
     >
       {/* Logo */}
-      <div className="flex items-center gap-3 px-5 h-16 border-b border-white/[0.06]">
-        <div className="flex-shrink-0 w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-          <Sparkles className="w-5 h-5 text-white" />
+      <div className="flex items-center gap-3 px-5 h-16 border-b border-slate-200">
+        <div className="flex-shrink-0 w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/10">
+          <Sparkles className="w-5 h-5 text-white animate-pulse" />
         </div>
         {!collapsed && (
           <div className="animate-fadeIn overflow-hidden">
-            <h1 className="text-sm font-semibold text-white tracking-tight leading-tight">
+            <h1 className="text-sm font-bold text-slate-800 tracking-tight leading-tight">
               Competency
             </h1>
-            <p className="text-[10px] text-gray-500 uppercase tracking-wider">
+            <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
               Assessment Tool
             </p>
           </div>
@@ -59,19 +59,19 @@ export function Sidebar() {
               href={item.href}
               className={`group relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 ${
                 isActive
-                  ? 'bg-indigo-500/10 text-indigo-400'
-                  : 'text-gray-400 hover:text-gray-200 hover:bg-white/[0.04]'
+                  ? 'bg-indigo-500/10 text-indigo-600 font-semibold'
+                  : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
               }`}
               title={collapsed ? item.label : undefined}
             >
               {/* Active indicator */}
               {isActive && (
-                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-full bg-indigo-500 shadow-lg shadow-indigo-500/50" />
+                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-full bg-indigo-500 shadow-lg shadow-indigo-500/30" />
               )}
 
               <Icon
                 className={`flex-shrink-0 w-5 h-5 transition-colors duration-200 ${
-                  isActive ? 'text-indigo-400' : 'text-gray-500 group-hover:text-gray-300'
+                  isActive ? 'text-indigo-600' : 'text-slate-400 group-hover:text-slate-600'
                 }`}
               />
 
@@ -79,7 +79,7 @@ export function Sidebar() {
                 <div className="overflow-hidden animate-fadeIn">
                   <span className="text-sm font-medium">{item.label}</span>
                   {isActive && (
-                    <p className="text-[11px] text-indigo-400/60 leading-tight mt-0.5">
+                    <p className="text-[11px] text-indigo-500/70 leading-tight mt-0.5">
                       {item.description}
                     </p>
                   )}
@@ -94,7 +94,7 @@ export function Sidebar() {
       <div className="px-3 pb-4">
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="flex items-center justify-center w-full py-2 rounded-xl text-gray-500 hover:text-gray-300 hover:bg-white/[0.04] transition-all duration-200"
+          className="flex items-center justify-center w-full py-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-all duration-200"
         >
           {collapsed ? (
             <ChevronRight className="w-4 h-4" />

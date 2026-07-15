@@ -17,11 +17,15 @@ export async function GET(
     'SELECT * FROM behaviour_indicators WHERE competency_id = ? ORDER BY level, sort_order'
   ).all(id);
 
+  const signals = db.prepare(
+    'SELECT * FROM competency_signals WHERE competency_id = ? ORDER BY level, sort_order'
+  ).all(id);
+
   const group = db.prepare(
     'SELECT * FROM competency_groups WHERE id = ?'
   ).get((competency as { competency_group_id: number }).competency_group_id);
 
-  return Response.json({ ...competency, group, indicators });
+  return Response.json({ ...competency, group, indicators, signals });
 }
 
 export async function PUT(
@@ -64,6 +68,20 @@ export async function PUT(
         insertIndicator.run(id, indicator.level, indicator.content, indicator.sort_order || 0);
       }
     }
+
+    // Update signals if provided
+    if (body.signals) {
+      // Delete existing signals for this competency
+      db.prepare('DELETE FROM competency_signals WHERE competency_id = ?').run(id);
+
+      // Insert new signals
+      const insertSignal = db.prepare(
+        'INSERT INTO competency_signals (competency_id, level, content, sort_order) VALUES (?, ?, ?, ?)'
+      );
+      for (const signal of body.signals) {
+        insertSignal.run(id, signal.level, signal.content, signal.sort_order || 0);
+      }
+    }
   });
 
   update();
@@ -73,6 +91,9 @@ export async function PUT(
   const indicators = db.prepare(
     'SELECT * FROM behaviour_indicators WHERE competency_id = ? ORDER BY level, sort_order'
   ).all(id);
+  const signals = db.prepare(
+    'SELECT * FROM competency_signals WHERE competency_id = ? ORDER BY level, sort_order'
+  ).all(id);
 
-  return Response.json({ ...updated, indicators });
+  return Response.json({ ...updated, indicators, signals });
 }

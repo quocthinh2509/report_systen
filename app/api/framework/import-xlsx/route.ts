@@ -33,6 +33,7 @@ export async function POST(request: NextRequest) {
     const idxDefinition = getColIdx(['định nghĩa', 'dinh nghia', 'mô tả', 'mo ta'], 3);
     const idxLevel = getColIdx(['level', 'cấp độ', 'cap do', 'cấp', 'cap'], 4);
     const idxIndicator = getColIdx(['biểu hiện', 'bieu hien', 'hành vi', 'hanh vi'], 5);
+    const idxSignal = getColIdx(['signal', 'tín hiệu', 'tin hieu'], -1);
 
     const dataRows = rows.slice(1);
     const db = getDb();
@@ -41,6 +42,7 @@ export async function POST(request: NextRequest) {
       let groupCount = 0;
       let compCount = 0;
       let indicatorCount = 0;
+      let signalCount = 0;
 
       for (const row of dataRows) {
         if (!row || row.length === 0) continue;
@@ -50,6 +52,7 @@ export async function POST(request: NextRequest) {
         const definition = String(row[idxDefinition] || '').trim();
         const levelVal = parseInt(String(row[idxLevel] || '1'), 10) || 1;
         const indicatorContent = String(row[idxIndicator] || '').trim();
+        const signalContent = idxSignal >= 0 ? String(row[idxSignal] || '').trim() : '';
 
         if (!groupName || !compName) continue;
 
@@ -91,16 +94,31 @@ export async function POST(request: NextRequest) {
             indicatorCount++;
           }
         }
+
+        // 4. Signal
+        if (signalContent) {
+          const existing = db.prepare('SELECT * FROM competency_signals WHERE competency_id = ? AND level = ? AND content = ?').get(
+            competency.id, levelVal, signalContent
+          );
+          if (!existing) {
+            const maxSort = db.prepare('SELECT MAX(sort_order) as maxSort FROM competency_signals WHERE competency_id = ? AND level = ?').get(competency.id, levelVal) as { maxSort: number | null };
+            const nextSort = (maxSort?.maxSort || 0) + 1;
+            db.prepare('INSERT INTO competency_signals (competency_id, level, content, sort_order) VALUES (?, ?, ?, ?)').run(
+              competency.id, levelVal, signalContent, nextSort
+            );
+            signalCount++;
+          }
+        }
       }
 
-      return { groupCount, compCount, indicatorCount };
+      return { groupCount, compCount, indicatorCount, signalCount };
     });
 
     const result = importFramework(dataRows);
 
     return Response.json({
       success: true,
-      message: `Đã import thành công: ${result.groupCount} nhóm, ${result.compCount} năng lực, ${result.indicatorCount} biểu hiện hành vi.`,
+      message: `Đã import thành công: ${result.groupCount} nhóm, ${result.compCount} năng lực, ${result.indicatorCount} biểu hiện hành vi, ${result.signalCount} signal.`,
     });
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'Unknown error';

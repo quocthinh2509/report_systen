@@ -12,12 +12,21 @@ interface Indicator {
   sort_order: number;
 }
 
+interface Signal {
+  id: number;
+  competency_id: number;
+  level: number;
+  content: string;
+  sort_order: number;
+}
+
 interface Competency {
   id: number;
   name: string;
   definition: string;
   competency_group_id: number;
   indicators: Indicator[];
+  signals: Signal[];
 }
 
 interface Group {
@@ -246,6 +255,11 @@ export default function FrameworkPage() {
                           <span className="badge badge-neutral text-[10px]">
                             {comp.indicators.length} indicators
                           </span>
+                          {comp.signals.length > 0 && (
+                            <span className="badge text-[10px]" style={{ background: 'rgba(245, 158, 11, 0.1)', color: 'rgb(245, 158, 11)' }}>
+                              {comp.signals.length} signals
+                            </span>
+                          )}
                           <Edit3 className="w-3.5 h-3.5 text-gray-600 group-hover:text-indigo-400 transition-colors" />
                         </div>
                       </Link>

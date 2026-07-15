@@ -63,12 +63,15 @@ interface GenerateQuestionsResponse {
 }
 
 interface GradeAnswerRequest {
-  competency_name: string;
-  competency_definition: string;
-  level: number;
+  competency_group_id: number;
+  competency_name_id: number;
   question: string;
-  answer: string;
-  signals: string[];
+  signal: {
+    level_1: string[];
+    level_2: string[];
+    level_3: string[];
+  };
+  candidate_answer: string;
 }
 
 interface GradeAnswerResponse {
@@ -146,6 +149,7 @@ export async function gradeAnswer(
   
   if (data.status && data.status !== 200) {
     console.error(`[gradeAnswer] API Error Response:`, JSON.stringify(data, null, 2));
+    throw new Error(`API Error ${data.status}: ${data.status_description || 'Failed to grade answer'}`);
   }
 
   return data;

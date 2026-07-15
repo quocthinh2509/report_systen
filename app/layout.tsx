@@ -20,7 +20,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi" className={`${inter.variable} h-full`}>
-      <body className="min-h-full bg-gray-950 text-gray-100 font-[family-name:var(--font-inter)]">
+      <body className="min-h-full bg-[var(--color-surface-0)] text-[var(--color-text-primary)] font-[family-name:var(--font-inter)]">
         <div className="flex h-screen overflow-hidden">
           <Sidebar />
           <main className="flex-1 overflow-y-auto">

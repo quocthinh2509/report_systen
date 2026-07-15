@@ -5,45 +5,46 @@
    ============================================ */
 
 :root {
-  /* Brand Colors */
+  /* Brand Colors (Juicy Dopamine Accents) */
   --color-primary: #6366f1;
   --color-primary-light: #818cf8;
   --color-primary-dark: #4f46e5;
-  --color-accent: #06b6d4;
-  --color-accent-light: #22d3ee;
+  --color-accent: #ec4899;      /* Vibrant Dopamine Pink */
+  --color-accent-light: #f472b6;
+  --color-teal: #06b6d4;        /* Electric Cyan */
 
   /* Semantic Colors */
   --color-success: #10b981;
   --color-warning: #f59e0b;
-  --color-danger: #ef4444;
+  --color-danger: #f43f5e;
 
-  /* Surface Colors */
-  --color-surface-0: #030712;
-  --color-surface-1: #0f172a;
-  --color-surface-2: #1e293b;
-  --color-surface-3: #334155;
-  --color-surface-glass: rgba(15, 23, 42, 0.8);
+  /* Surface Colors (Structured Light Theme with Pink/Rose Accents) */
+  --color-surface-0: #fff1f2;   /* Rose-50: A beautiful soft pink background */
+  --color-surface-1: #ffffff;   /* Pure white cards */
+  --color-surface-2: #fff8f8;   /* Light rose-tinted gray for table headers */
+  --color-surface-3: #f3cbd1;   /* Rose-200 for dividers */
+  --color-surface-glass: #ffffff;
 
-  /* Text Colors */
-  --color-text-primary: #f1f5f9;
-  --color-text-secondary: #94a3b8;
-  --color-text-muted: #64748b;
+  /* Text Colors (High Contrast Slate) */
+  --color-text-primary: #0f172a;   /* Slate-900: strong contrast */
+  --color-text-secondary: #334155; /* Slate-700: clear body text */
+  --color-text-muted: #627288;     /* Muted slate for helper text */
 
-  /* Border */
-  --color-border: rgba(148, 163, 184, 0.12);
-  --color-border-hover: rgba(148, 163, 184, 0.25);
+  /* Border (Structured borders: crisp and clear with pinkish harmony) */
+  --color-border: #e2d1d4;         /* Rose-gray: visible boundary */
+  --color-border-hover: #cb9ca2;   /* Rose-slate: active hover boundary */
 
-  /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.3);
-  --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.15);
+  /* Shadows (Ambient depth) */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.08), 0 4px 8px -2px rgba(15, 23, 42, 0.04);
+  --shadow-glow: 0 0 0 3px rgba(99, 102, 241, 0.12);
 
-  /* Radius */
+  /* Radius (Friendly rounded shapes) */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-xl: 18px;
 
   /* Transitions */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -57,7 +58,7 @@
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-surface-3) transparent;
+  scrollbar-color: var(--color-primary-light) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -70,21 +71,26 @@
 }
 
 *::-webkit-scrollbar-thumb {
-  background: var(--color-surface-3);
+  background: rgba(99, 102, 241, 0.25);
   border-radius: 3px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: var(--color-text-muted);
+  background: var(--color-primary-light);
+}
+
+body {
+  background-color: var(--color-surface-0);
+  color: var(--color-text-primary);
+  transition: background-color var(--transition-base), color var(--transition-base);
 }
 
 /* ============================================
-   Utility Classes
+   Utility & Component Classes
    ============================================ */
 
 .glass-card {
-  background: var(--color-surface-glass);
-  backdrop-filter: blur(16px) saturate(180%);
+  background: var(--color-surface-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
@@ -93,50 +99,42 @@
 
 .glass-card:hover {
   border-color: var(--color-border-hover);
+  transform: translateY(-1.5px);
   box-shadow: var(--shadow-lg);
 }
 
 .gradient-text {
-  background: linear-gradient(135deg, var(--color-primary-light), var(--color-accent));
+  background: linear-gradient(135deg, var(--color-primary-dark), var(--color-accent), var(--color-teal));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+  font-weight: 800;
 }
 
 .gradient-border {
   position: relative;
   background: var(--color-surface-1);
   border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
 }
 
-.gradient-border::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  padding: 1px;
-  border-radius: inherit;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-}
-
+/* Dopamine Buttons */
 .btn-primary {
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
   color: white;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: var(--radius-md);
   padding: 10px 20px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: all var(--transition-fast);
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
 }
 
 .btn-primary:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.4);
+  box-shadow: 0 6px 16px rgba(236, 72, 153, 0.3);
+  filter: brightness(1.05);
 }
 
 .btn-primary:active {
@@ -147,41 +145,45 @@
   opacity: 0.5;
   cursor: not-allowed;
   transform: none;
+  box-shadow: none;
 }
 
 .btn-secondary {
-  background: var(--color-surface-2);
-  color: var(--color-text-primary);
+  background: var(--color-surface-1);
+  color: var(--color-text-secondary);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 10px 20px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: all var(--transition-fast);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-secondary:hover {
-  background: var(--color-surface-3);
+  background: var(--color-surface-2);
   border-color: var(--color-border-hover);
+  color: var(--color-text-primary);
 }
 
 .btn-danger {
-  background: linear-gradient(135deg, var(--color-danger), #dc2626);
+  background: linear-gradient(135deg, var(--color-danger), #e11d48);
   color: white;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: var(--radius-md);
   padding: 10px 20px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: all var(--transition-fast);
-  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+  box-shadow: 0 4px 12px rgba(244, 63, 94, 0.15);
 }
 
 .btn-danger:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(239, 68, 68, 0.4);
+  box-shadow: 0 6px 16px rgba(244, 63, 94, 0.25);
 }
 
+/* Inputs & Textareas (Defined Structured style) */
 .input-field {
   background: var(--color-surface-1);
   border: 1px solid var(--color-border);
@@ -196,28 +198,30 @@
 .input-field:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  box-shadow: var(--shadow-glow);
 }
 
 .input-field::placeholder {
   color: var(--color-text-muted);
 }
 
+/* Badges (Dopamine Colors) */
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 10px;
+  padding: 3px 10px;
   border-radius: 9999px;
   font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.025em;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border: 1px solid transparent;
 }
 
-.badge-primary { background: rgba(99, 102, 241, 0.15); color: var(--color-primary-light); }
-.badge-success { background: rgba(16, 185, 129, 0.15); color: var(--color-success); }
-.badge-warning { background: rgba(245, 158, 11, 0.15); color: var(--color-warning); }
-.badge-danger { background: rgba(239, 68, 68, 0.15); color: var(--color-danger); }
-.badge-neutral { background: rgba(148, 163, 184, 0.15); color: var(--color-text-secondary); }
+.badge-primary { background: rgba(99, 102, 241, 0.08); color: var(--color-primary-dark); border-color: rgba(99, 102, 241, 0.15); }
+.badge-success { background: rgba(16, 185, 129, 0.08); color: #065f46; border-color: rgba(16, 185, 129, 0.2); }
+.badge-warning { background: rgba(245, 158, 11, 0.08); color: #92400e; border-color: rgba(245, 158, 11, 0.2); }
+.badge-danger { background: rgba(244, 63, 94, 0.08); color: #9f1239; border-color: rgba(244, 63, 94, 0.2); }
+.badge-neutral { background: rgba(71, 85, 105, 0.06); color: var(--color-text-secondary); border-color: rgba(71, 85, 105, 0.12); }
 
 /* ============================================
    Table Styles
@@ -227,16 +231,19 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .data-table th {
   background: var(--color-surface-2);
   color: var(--color-text-secondary);
-  font-weight: 500;
+  font-weight: 700;
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  padding: 12px 16px;
+  padding: 14px 16px;
   text-align: left;
   border-bottom: 1px solid var(--color-border);
   position: sticky;
@@ -248,15 +255,15 @@
 .data-table th:last-child { border-top-right-radius: var(--radius-md); }
 
 .data-table td {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--color-border);
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-surface-3);
   font-size: 0.875rem;
   color: var(--color-text-primary);
   transition: background var(--transition-fast);
 }
 
 .data-table tbody tr:hover td {
-  background: rgba(99, 102, 241, 0.04);
+  background: var(--color-surface-2);
 }
 
 .data-table tbody tr:last-child td {
@@ -278,11 +285,6 @@
 @keyframes slideInLeft {
   from { opacity: 0; transform: translateX(-16px); }
   to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 8px rgba(99, 102, 241, 0.2); }
-  50% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.4); }
 }
 
 @keyframes shimmer {
@@ -309,6 +311,50 @@
    Score Colors
    ============================================ */
 
-.score-high { color: #10b981; }
-.score-medium { color: #f59e0b; }
-.score-low { color: #ef4444; }
+.score-high { color: var(--color-success); font-weight: 700; }
+.score-medium { color: var(--color-warning); font-weight: 700; }
+.score-low { color: var(--color-danger); font-weight: 700; }
+
+/* ============================================
+   Dark-to-Light Theme Overrides
+   ============================================ */
+
+.text-white {
+  color: var(--color-text-primary) !important;
+}
+
+.btn-primary,
+.btn-danger,
+.btn-primary *,
+.btn-danger *,
+.text-white-force {
+  color: #ffffff !important;
+}
+
+
+.text-gray-100, .text-slate-100 { color: var(--color-text-primary) !important; }
+.text-gray-200, .text-slate-200 { color: var(--color-text-primary) !important; }
+.text-gray-300, .text-slate-300 { color: var(--color-text-secondary) !important; }
+.text-gray-400, .text-slate-400 { color: var(--color-text-muted) !important; }
+.text-gray-500, .text-slate-500 { color: var(--color-text-muted) !important; }
+
+/* Bright neon accents override for light mode readability */
+.text-indigo-400 { color: var(--color-primary-dark) !important; }
+.text-cyan-400 { color: #0891b2 !important; }
+.text-amber-400 { color: #b45309 !important; }
+.text-green-400 { color: #047857 !important; }
+.text-red-400 { color: #be123c !important; }
+
+/* Dark container background overrides in light mode */
+.bg-slate-950\/40, .bg-gray-950\/80, .bg-white\/\[0\.04\], .bg-white\/\[0\.02\], .bg-white\/\[0\.01\] {
+  background-color: var(--color-surface-2) !important;
+}
+.border-white\/\[0\.1\], .border-white\/\[0\.08\], .border-white\/\[0\.06\], .border-white\/\[0\.05\], .border-white\/\[0\.02\] {
+  border-color: var(--color-border) !important;
+}
+
+/* Fix active link bg inside Sidebar */
+.bg-indigo-500\/10 {
+  background-color: rgba(99, 102, 241, 0.1) !important;
+}
+

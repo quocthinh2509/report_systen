@@ -10,6 +10,7 @@ interface QuestionSetItem {
   competency_definition?: string;
   group_name?: string;
   generated_questions?: string;
+  signal_override?: string | null;
   api_note?: string | null;
   generated_at?: string | null;
 }
@@ -42,7 +43,7 @@ export async function GET(
     ORDER BY cg.sort_order, c.sort_order
   `).all(id) as QuestionSetItem[];
 
-  // Parse JSON fields and retrieve behaviour indicators
+  // Parse JSON fields and retrieve behaviour indicators + signals
   const parsedItems = items.map(item => {
     const indicators = db.prepare(`
       SELECT content 
@@ -51,9 +52,29 @@ export async function GET(
       ORDER BY sort_order
     `).all(item.competency_id, item.level) as { content: string }[];
 
+    const compSignals = db.prepare(`
+      SELECT content 
+      FROM competency_signals 
+      WHERE competency_id = ? AND level = ?
+      ORDER BY sort_order
+    `).all(item.competency_id, item.level) as { content: string }[];
+
+    // Determine effective signals: signal_override > competency_signals > behaviour_indicators
+    let effectiveSignals: string[];
+    if (item.signal_override) {
+      effectiveSignals = JSON.parse(item.signal_override);
+    } else if (compSignals.length > 0) {
+      effectiveSignals = compSignals.map(s => s.content);
+    } else {
+      effectiveSignals = indicators.map(i => i.content);
+    }
+
     return {
       ...item,
       behaviour_indicators: indicators.map(i => i.content),
+      competency_signals: compSignals.map(s => s.content),
+      effective_signals: effectiveSignals,
+      signal_override: item.signal_override ? JSON.parse(item.signal_override) : null,
       generated_questions: item.generated_questions ? JSON.parse(item.generated_questions) : [],
     };
   });
